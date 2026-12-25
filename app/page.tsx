@@ -614,10 +614,6 @@ export default function Editor({ job: j, edit, log, actions }: any) {
   return (
     <main onClickCapture={e=>{const el=(e.target as Element).closest("button");if(el) log("button", el.title||el.getAttribute("aria-label")||el.textContent?.trim().slice(0,60))}}>
       <header className="studybar">
-        <div className="logo">
-          <img src="./favicon.svg" alt="" />
-          KIILA <b>CAM</b>
-        </div>
         <div className="history">
           {ico("元に戻す", <Undo2 />, () => restore(true), false, !undo.length)}
           {ico(
