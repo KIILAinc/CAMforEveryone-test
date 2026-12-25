@@ -612,7 +612,7 @@ export default function Editor({ job: j, edit, log, actions }: any) {
             ? types[tool] + "にする領域をクリック"
             : "領域をクリックして選択";
   return (
-    <main>
+    <main onClickCapture={e=>{const el=(e.target as Element).closest("button");if(el) log("button", el.title||el.getAttribute("aria-label")||el.textContent?.trim().slice(0,60))}}>
       <header className="studybar">
         <div className="logo">
           <img src="./favicon.svg" alt="" />
@@ -657,7 +657,6 @@ export default function Editor({ job: j, edit, log, actions }: any) {
           </button>
           {rail("hand", "移動", <Hand />)}
           <hr />
-          {ico("ファイルを開く", <FolderOpen />, () => show("file"))}
           {ico(
             "加工経路の概略",
             <Waypoints />,

@@ -177,7 +177,7 @@ function Study() {
       return {
         id,
         label: labels[i],
-        correct: same && x?.type === o.type && x.depth === o.depth && !x.tabs,
+        correct: j.t === 24 && [[1],[2],[3,4],[5],[0]][i].every(k=>JSON.stringify(j.shapes[k])===JSON.stringify(target.shapes[k])) && x?.type === o.type && x.depth === o.depth && !x.tabs,
       };
     });
     const score = checks.filter((c) => c.correct).length;
@@ -188,7 +188,7 @@ function Study() {
       seconds: events.at(-1).ms / 1000,
       checks,
       score,
-      complete: score === 5 && Object.keys(j.ops).length === 5,
+      drawingUnchanged:same, complete: same && score === 5 && Object.keys(j.ops).length === 5,
       events,
       issues,
       operationMs: spent,
