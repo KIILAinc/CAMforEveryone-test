@@ -1,4 +1,5 @@
 "use client";
+import { Model } from "./reference";
 import { centers } from "../lib/centers";
 import { BitPosition, MachiningTool } from "./tool-guide";
 import { PathEditor, usePathMenu, type Command } from "./path-editor";
@@ -165,7 +166,14 @@ function useSize() {
   }, []);
   return { ref, ...v };
 }
-export default function Editor({ job: j, edit, log, actions }: any) {
+export default function Editor({
+  job: j,
+  edit,
+  log,
+  actions,
+  guiding,
+  example,
+}: any) {
   const histories = useRef(new Map()).current,
     current = "study",
     remote = 0,
@@ -203,7 +211,8 @@ export default function Editor({ job: j, edit, log, actions }: any) {
   const z2 = pan.z;
   const faces = useMemo(() => regions(j.shapes), [j.shapes]);
   const paths = useMemo(() => lines(j.shapes), [j.shapes]);
-  const op = j.ops[sel],
+  const [docked, setDocked] = useState(true);
+  const op = example ? { type: "pocket", depth: 3 } : j.ops[sel],
     face = faces.find((f) => f.id === sel) || paths.find((f) => f.id === sel);
   const adjustable = op?.type === "pocket" || op?.type === "trace";
   const bit = j.bit || defaultBit;
@@ -218,7 +227,7 @@ export default function Editor({ job: j, edit, log, actions }: any) {
       0.005,
       Math.min(
         (left.w - (left.w < 280 ? 54 : 96)) / j.w,
-        (left.h - (left.w < 280 ? 56 : 124)) / j.h,
+        (left.h - (left.w < 280 ? 56 : left.h < 430 ? 76 : 124)) / j.h,
       ),
     ) * z2;
   const W = j.w * scale,
@@ -283,7 +292,7 @@ export default function Editor({ job: j, edit, log, actions }: any) {
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       if (
-        document.querySelector(".shade") ||
+        document.querySelector(".shade, .tourMask") ||
         e.target instanceof HTMLInputElement
       )
         return;
@@ -612,7 +621,19 @@ export default function Editor({ job: j, edit, log, actions }: any) {
             ? types[tool] + "にする領域をクリック"
             : "領域をクリックして選択";
   return (
-    <main onClickCapture={e=>{const el=(e.target as Element).closest("button");if(el) log("button", el.title||el.getAttribute("aria-label")||el.textContent?.trim().slice(0,60))}}>
+    <main
+      inert={!!guiding}
+      onClickCapture={(e) => {
+        const el = (e.target as Element).closest("button");
+        if (el)
+          log(
+            "button",
+            el.title ||
+              el.getAttribute("aria-label") ||
+              el.textContent?.trim().slice(0, 60),
+          );
+      }}
+    >
       <header className="studybar">
         <div className="history">
           {ico("元に戻す", <Undo2 />, () => restore(true), false, !undo.length)}
@@ -665,7 +686,7 @@ export default function Editor({ job: j, edit, log, actions }: any) {
           <div className="space" />
           {ico("使い方", <CircleHelp />, () => show("help"))}
         </nav>
-        <article>
+        <article className={"camGrid" + (docked ? " expandedRef" : "")}>
           <section className="pane two">
             <div className="title">
               <strong title={info}>2D</strong>
@@ -1167,6 +1188,13 @@ export default function Editor({ job: j, edit, log, actions }: any) {
               {zoomer(false, cam.zoom, () => reset(cam.angle, cam.tilt))}
             </div>
           </section>
+          <Model
+            open={docked}
+            toggle={() => {
+              log("model", !docked);
+              setDocked(!docked);
+            }}
+          />
           <footer>
             <span className="mat">
               <Box size={18} />

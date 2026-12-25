@@ -1,8 +1,8 @@
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import Editor, { ToolIcon } from "./app/page";
-import { Model } from "./app/reference";
-import { types } from "./lib/cam";
+import Editor from "./app/page";
+import { Tour, stops } from "./app/tour";
+
 import target from "./target.json";
 import "./app/globals.css";
 import "./style.css";
@@ -13,19 +13,6 @@ const labels = [
   "D　左の段差　幅18.4 × 深さ10",
   "外形　右上の曲線を含めて切り出す",
 ];
-function Goal() {
-  return (
-    <>
-      <Model />
-      <p>上面加工・板厚 24（単位 mm）</p>
-      {labels.map((l) => (
-        <div className="spec" key={l}>
-          {l}
-        </div>
-      ))}
-    </>
-  );
-}
 let start = 0,
   events = [],
   issues = [],
@@ -67,13 +54,6 @@ const hints = {
   その他:
     "加工一覧から経路を選ぶと設定を変更できます。意図しない変更は上部の戻る矢印で取り消せます。",
 };
-const tips = [
-  "板の裏まで穴を開ける",
-  "輪郭の外側を削って部材を残す",
-  "面を指定した深さまで削る",
-  "線に沿って溝を彫る",
-  "光で表面に模様を刻む",
-];
 function download(r) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
@@ -160,25 +140,37 @@ function Study() {
     });
     S(5);
   }
-  const next = (s) => () => S(s);
-  if (step === 4)
+  const [tourIndex, showStop] = state(0);
+  const guiding = step === 1;
+  function move(i: number) {
+    if (i < 0) {
+      S(0);
+      return;
+    }
+    if (i === stops.length) {
+      window.scrollTo(0, 0);
+      start = Date.now();
+      log("start");
+      S(4);
+      return;
+    }
+    showStop(i);
+  }
+  if (guiding || step === 4)
     return (
       <>
         <Editor
+          guiding={guiding}
+          example={
+            guiding &&
+            [".details .stepper", ".finish-edit"].includes(stops[tourIndex][0])
+          }
           job={j}
           edit={edit}
           log={log}
           actions={
             <>
-              <Timer />
-              <button
-                onClick={() => {
-                  log("model");
-                  M("完成見本");
-                }}
-              >
-                完成見本
-              </button>
+              {guiding ? <strong className="clock">◷ 00:00</strong> : <Timer />}
               <button
                 className="trouble"
                 onClick={() => {
@@ -195,6 +187,7 @@ function Study() {
             </>
           }
         />
+        {guiding && <Tour index={tourIndex} move={move} />}
         {modal && (
           <div className="shade">
             <div className="panel" role="dialog" aria-label={modal}>
@@ -202,9 +195,7 @@ function Study() {
                 <h2>{modal === "困った" && hint ? "ヒント" : modal}</h2>
                 <button onClick={() => M("")}>閉じる</button>
               </div>
-              {modal === "完成見本" ? (
-                <Goal />
-              ) : modal === "困った" ? (
+              {modal === "困った" ? (
                 hint ? (
                   <p>{hint}</p>
                 ) : (
@@ -286,56 +277,6 @@ function Study() {
             ))}
             <button className="go">次へ</button>
           </form>
-        ) : step < 4 ? (
-          <>
-            {step === 1 ? (
-              <>
-                <h1>CAMとは？</h1>
-                <p>
-                  図面をもとに、機械で削る場所・方法・深さを決める作業です。
-                </p>
-                <p>
-                  初めてでも使えるかを調べます。完成見本に合わせて加工を設定してください。
-                </p>
-              </>
-            ) : step === 2 ? (
-              <>
-                <h1>加工ツール</h1>
-                {["cut", "keep", "pocket", "trace", "laser"].map((k, i) => (
-                  <div className="spec" key={k}>
-                    <ToolIcon kind={k} />
-                    <b>{types[k]}</b>
-                    {tips[i]}
-                  </div>
-                ))}
-              </>
-            ) : (
-              <>
-                <h1>操作手順</h1>
-                <ol>
-                  <li>「完成見本」で形と寸法を確認</li>
-                  <li>加工ツールを選び、図面の面や線を選択</li>
-                  <li>深さを設定して「確定」</li>
-                  <li>すべて設定したら「完成」</li>
-                </ol>
-              </>
-            )}
-            <div className="row">
-              <button onClick={next(step - 1)}>戻る</button>
-              <button
-                className="go"
-                onClick={() => {
-                  if (step === 3) {
-                    start = Date.now();
-                    log("start");
-                  }
-                  S(step + 1);
-                }}
-              >
-                {step === 3 ? "計測を開始" : "次へ"}
-              </button>
-            </div>
-          </>
         ) : step === 5 ? (
           <form
             onSubmit={(e) => {

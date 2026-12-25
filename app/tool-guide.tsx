@@ -214,6 +214,7 @@ export function MachiningTool({
       <button
         aria-pressed={active}
         aria-describedby={pos ? id : undefined}
+        data-tool={kind}
         className={"tool " + (active ? "chosen" : "")}
         onPointerEnter={(e) => {
           if (e.pointerType !== "touch") show(e.currentTarget);
