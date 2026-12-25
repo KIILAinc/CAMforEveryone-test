@@ -1,1 +1,17 @@
-{"private":true,"scripts":{"build":"esbuild main.tsx --bundle --minify --outfile=study.js"},"dependencies":{"react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0","polygon-clipping":"0.15.7","esbuild":"0.25.12"}}
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild main.tsx --bundle --minify --outfile=study.js",
+    "test": "node --import tsx --test assessment.test.cjs"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0",
+    "polygon-clipping": "0.15.7",
+    "esbuild": "0.25.12"
+  },
+  "devDependencies": {
+    "tsx": "4.22.1"
+  }
+}

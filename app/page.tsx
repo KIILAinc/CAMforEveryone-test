@@ -172,7 +172,7 @@ export default function Editor({
   log,
   actions,
   guiding,
-  example,
+  interactive,
 }: any) {
   const histories = useRef(new Map()).current,
     current = "study",
@@ -211,8 +211,8 @@ export default function Editor({
   const z2 = pan.z;
   const faces = useMemo(() => regions(j.shapes), [j.shapes]);
   const paths = useMemo(() => lines(j.shapes), [j.shapes]);
-  const [docked, setDocked] = useState(true);
-  const op = example ? { type: "pocket", depth: 3 } : j.ops[sel],
+  const [docked, setDocked] = useState(!guiding);
+  const op = j.ops[sel],
     face = faces.find((f) => f.id === sel) || paths.find((f) => f.id === sel);
   const adjustable = op?.type === "pocket" || op?.type === "trace";
   const bit = j.bit || defaultBit;
@@ -512,6 +512,7 @@ export default function Editor({
     }
   }
   function canvasDown(e: React.PointerEvent) {
+    if (guiding) return;
     menu.dismiss();
     if (editing) {
       pick(-1);
@@ -622,7 +623,8 @@ export default function Editor({
             : "領域をクリックして選択";
   return (
     <main
-      inert={!!guiding}
+      inert={!!guiding && !interactive}
+      className={guiding ? "practice" : ""}
       onClickCapture={(e) => {
         const el = (e.target as Element).closest("button");
         if (el)
@@ -794,6 +796,7 @@ export default function Editor({
                       return (
                         <path
                           key={f.id}
+                          data-region={f.id}
                           role="button"
                           pointerEvents={
                             tool === "trace" || cad ? "none" : "auto"
@@ -1188,13 +1191,15 @@ export default function Editor({
               {zoomer(false, cam.zoom, () => reset(cam.angle, cam.tilt))}
             </div>
           </section>
-          <Model
-            open={docked}
-            toggle={() => {
-              log("model", !docked);
-              setDocked(!docked);
-            }}
-          />
+          {!guiding && (
+            <Model
+              open={docked}
+              toggle={() => {
+                log("model", !docked);
+                setDocked(!docked);
+              }}
+            />
+          )}
           <footer>
             <span className="mat">
               <Box size={18} />

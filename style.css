@@ -448,3 +448,93 @@ body:has(.tourMask) {
     transition: none;
   }
 }
+
+/* Use real editor controls. The mask leaves only the current exercise active. */
+.practice,
+.practice *,
+.tourMask.interactive {
+  pointer-events: none !important;
+}
+.practice [data-practice],
+.practice [data-practice] *,
+.interactive .tourCard,
+.interactive .tourCard * {
+  pointer-events: auto !important;
+}
+.practice [data-region][data-practice] {
+  cursor: pointer;
+  fill-opacity: 0.16;
+  stroke: #008579;
+}
+body:has(.practice) .tool-guide {
+  display: none;
+}
+.practice .sheet {
+  touch-action: none;
+}
+.results {
+  padding-block: 8px;
+}
+.results h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(165px, 38%) 1fr;
+  align-items: center;
+  gap: 18px;
+}
+.comparison svg {
+  width: 100%;
+  background: #f6f9fa;
+  border-radius: 10px;
+  padding-block: 10px;
+}
+.difference {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 8px 0;
+  font-weight: 600;
+}
+.difference + .difference {
+  border-top: 1px solid #e4ebec;
+}
+.difference b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  font-size: 12px;
+  background: #b44120;
+  color: white;
+}
+.difference span {
+  display: block;
+  color: #52646a;
+  font-weight: 400;
+  font-size: 13px;
+}
+.pass {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #e5f6f2;
+  color: #076961;
+  padding: 14px;
+  border-radius: 10px;
+}
+@media (max-width: 540px) {
+  .comparison {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .comparison svg {
+    height: 215px;
+  }
+}

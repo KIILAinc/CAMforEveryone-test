@@ -1,18 +1,13 @@
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import Editor from "./app/page";
-import { Tour, stops } from "./app/tour";
+import { Tour, stops, practice } from "./app/tour";
 
 import target from "./target.json";
 import "./app/globals.css";
 import "./style.css";
-const labels = [
-  "A　底のある穴　φ38.5 × 深さ5",
-  "B　貫通穴　φ18.5 × 深さ24",
-  "C　環状溝　幅6 × 深さ8・中央を残す",
-  "D　左の段差　幅18.4 × 深さ10",
-  "外形　右上の曲線を含めて切り出す",
-];
+import { assess } from "./lib/assessment";
+import { Results } from "./app/results";
 let start = 0,
   events = [],
   issues = [],
@@ -87,7 +82,8 @@ function Study() {
       T("未送信です。再送するかJSONを担当者に渡してください。");
     }
   }
-  function edit(n) {
+  const ended = React.useRef(false);
+  function edit(n, preview = false) {
     for (let id of new Set([...Object.keys(j.ops), ...Object.keys(n.ops)])) {
       let o = n.ops[id];
       if (JSON.stringify(o) !== JSON.stringify(j.ops[id]))
@@ -96,41 +92,24 @@ function Study() {
     if (n.shapes !== j.shapes) log("drawing");
     if (n.bit !== j.bit) log("bit", n.bit);
     J(n);
+    if (!preview && Object.keys(n.ops).length === 5 && assess(n).complete)
+      finish(n, "automatic");
   }
-  function finish() {
-    log("finish");
-    const same =
-      JSON.stringify(j.shapes) === JSON.stringify(target.shapes) && j.t === 24;
-    const checks = Object.entries(target.ops).map(([id, o], i) => {
-      let x = j.ops[id];
-      return {
-        id,
-        label: labels[i],
-        correct:
-          j.t === 24 &&
-          [[1], [2], [3, 4], [5], [0]][i].every(
-            (k) =>
-              JSON.stringify(j.shapes[k]) === JSON.stringify(target.shapes[k]),
-          ) &&
-          x?.type === o.type &&
-          x.depth === o.depth &&
-          !x.tabs,
-      };
-    });
-    const score = checks.filter((c) => c.correct).length;
+  function finish(job, reason) {
+    if (ended.current) return;
+    ended.current = true;
+    log("finish", reason);
     R({
+      ...assess(job),
+      finishReason: reason,
       ...who,
       id: crypto.randomUUID(),
       startedAt: new Date(start).toISOString(),
       seconds: events.at(-1).ms / 1000,
-      checks,
-      score,
-      drawingUnchanged: same,
-      complete: same && score === 5 && Object.keys(j.ops).length === 5,
-      events,
+      events: [...events],
       issues,
       operationMs: spent,
-      job: j,
+      job,
       counts: Object.fromEntries(
         ["undo", "redo", "delete", "change"].map((k) => [
           k,
@@ -142,6 +121,17 @@ function Study() {
   }
   const [tourIndex, showStop] = state(0);
   const guiding = step === 1;
+  const [demo, setDemo] = state(practice);
+  const [attempt, restart] = state(0);
+  const stop = stops[tourIndex];
+  function practiceEvent(action: string, value: string) {
+    if (stop.action === action && stop.value === value) showStop(tourIndex + 1);
+  }
+  function practiceEdit(next) {
+    setDemo(next);
+    if (stop.action === "depth" && next.ops.C?.depth === 4)
+      showStop(tourIndex + 1);
+  }
   function move(i: number) {
     if (i < 0) {
       S(0);
@@ -154,6 +144,12 @@ function Study() {
       S(4);
       return;
     }
+    if (i <= tourIndex) {
+      const ops = { ...demo.ops };
+      delete ops[["A", "B", "C"][stop.lesson - 1]];
+      setDemo({ ...practice, ops });
+      restart(attempt + 1);
+    }
     showStop(i);
   }
   if (guiding || step === 4)
@@ -161,13 +157,11 @@ function Study() {
       <>
         <Editor
           guiding={guiding}
-          example={
-            guiding &&
-            [".details .stepper", ".finish-edit"].includes(stops[tourIndex][0])
-          }
-          job={j}
-          edit={edit}
-          log={log}
+          key={guiding ? "practice-" + attempt : "test"}
+          interactive={guiding && !!stop.action}
+          job={guiding ? demo : j}
+          edit={guiding ? practiceEdit : edit}
+          log={guiding ? practiceEvent : log}
           actions={
             <>
               {guiding ? <strong className="clock">◷ 00:00</strong> : <Timer />}
@@ -181,13 +175,13 @@ function Study() {
               >
                 困った
               </button>
-              <button className="go" onClick={() => M("完成しますか？")}>
-                完成
+              <button className="go" onClick={() => M("提出しますか？")}>
+                提出
               </button>
             </>
           }
         />
-        {guiding && <Tour index={tourIndex} move={move} />}
+        {guiding && <Tour key={attempt} index={tourIndex} move={move} />}
         {modal && (
           <div className="shade">
             <div className="panel" role="dialog" aria-label={modal}>
@@ -230,7 +224,7 @@ function Study() {
               ) : (
                 <>
                   <p>提出後は編集できません。</p>
-                  <button className="go" onClick={finish}>
+                  <button className="go" onClick={() => finish(j, "manual")}>
                     提出して計測終了
                   </button>
                 </>
@@ -291,7 +285,11 @@ function Study() {
               send(r);
             }}
           >
-            <h1>計測終了　{report.seconds.toFixed(1)} 秒</h1>
+            <h1>
+              {report.finishReason === "automatic" ? "完成" : "計測終了"}　
+              {report.seconds.toFixed(1)} 秒
+            </h1>
+            <Results result={report} />
             <label>
               難易度
               <select name="difficulty" required defaultValue="">
@@ -317,6 +315,7 @@ function Study() {
           </form>
         ) : (
           <>
+            <Results result={report} />
             <p aria-live="polite">{status}</p>
             <div className="row">
               <button onClick={() => download(report)}>JSONを再保存</button>
