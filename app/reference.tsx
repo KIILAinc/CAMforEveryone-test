@@ -98,7 +98,7 @@ const home = [0.64, 1, 1];
 const dimensions = [
   { point: [7, 30, 7], title: "φ38.5", value: "深さ 5" },
   { point: [7.6, -24.7, 12], title: "φ18.5", value: "貫通 24" },
-  { point: [27.5, -62, 4], title: "幅 6", value: "深さ 8" },
+  { point: [8.45, -62.38, 4], radius: 19, title: "幅 6", value: "深さ 8" },
   { point: [-41, 22, 2], title: "幅 18.4", value: "深さ 10" },
   { point: [-50, -61, -5], title: "外形", value: "貫通 24" },
 ] as const;
@@ -111,9 +111,17 @@ export function annotate(
   project: (x: number, y: number, z: number) => number[],
   angle: number,
 ) {
-  const tags = dimensions.map(({ point, title, value }, i) => {
-    const [x, y] = project(point[0], point[1], point[2]);
-    return { x, y, title, value, left: i >= 3 === Math.cos(angle) > 0 };
+  // Anchor the groove on its screen-side flank so the central island cannot hide the dot.
+  const tags = dimensions.map((dim, i) => {
+    const { point, title, value } = dim;
+    const left = (i >= 3) === (Math.cos(angle) > 0);
+    const offset = "radius" in dim ? (left ? -dim.radius : dim.radius) : 0;
+    const [x, y] = project(
+      point[0] + offset * Math.cos(angle),
+      point[1] - offset * Math.sin(angle),
+      point[2],
+    );
+    return { x, y, title, value, left };
   });
   ctx.save();
   ctx.scale(2, 2);
@@ -214,7 +222,7 @@ export function Model({ open, toggle }: { open: boolean; toggle: () => void }) {
           },
         );
         ctx.putImageData(new ImageData(pixels, w, h), 0, 0);
-        annotate(ctx, w / 2, h / 2, projection!, pose[0]);
+        if (pose[1] > 0) annotate(ctx, w / 2, h / 2, projection!, pose[0]);
       });
     }
     const observer = new ResizeObserver(paint);
